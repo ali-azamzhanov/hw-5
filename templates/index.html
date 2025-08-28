@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Каталог товаров</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, Arial, sans-serif; background: #fff; color: #111827; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    h1 { margin-bottom: 16px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .toolbar input {
+      flex: 1; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px;
+    }
+    .btn {
+      border: 0; border-radius: 10px; padding: 10px 12px;
+      font-weight: 700; cursor: pointer;
+      background: #111827; color: #fff; text-decoration: none;
+      text-align: center;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    /* Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .card {
+      border: 1px solid #e5e7eb; border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+      background: #fff;
+    }
+    .card img {
+      width: 100%; aspect-ratio: 4/3;
+      object-fit: cover; background: #f3f4f6;
+    }
+    .card .content { padding: 12px; display: grid; gap: 8px; }
+    .title { margin: 0; font-weight: 700; font-size: 1rem; }
+    .price { font-weight: 800; }
+    .price-old { color: #6b7280; text-decoration: line-through; margin-left: 8px; }
+
+    /* Pagination */
+    .pagination { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+    .pagination a, .pagination span {
+      border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 10px;
+      text-decoration: none; color: #111827;
+    }
+    .pagination .current {
+      background: #111827; color: #fff; border-color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Каталог</h1>
+
+    <!-- Поиск -->
+    <form class="toolbar" method="get">
+      <input type="text" name="q" placeholder="Поиск по товарам…" value="{{ request.GET.q|default:'' }}">
+      <button class="btn" type="submit">Найти</button>
+      <a class="btn" href="{% url 'create_product' %}">Добавить товар</a>
+    </form>
+
+    <!-- Сетка товаров -->
+    <section class="grid" aria-label="Список товаров">
+      {% for product in products %}
+        <article class="card">
+          <img src="{{ product.image.url|default:'/static/img/no-image.png' }}" alt="{{ product.title }}">
+          <div class="content">
+            <h3 class="title">{{ product.title }}</h3>
+            <div>
+              <span class="price">{{ product.price|floatformat:0 }} сом</span>
+              {% if product.old_price %}
+                <span class="price-old">{{ product.old_price|floatformat:0 }} сом</span>
+              {% endif %}
+            </div>
+            <button class="btn" type="button">В корзину</button>
+          </div>
+        </article>
+      {% empty %}
+        <p>Ничего не найдено{% if request.GET.q %} по запросу «{{ request.GET.q }}»{% endif %}.</p>
+      {% endfor %}
+    </section>
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+      <nav class="pagination" aria-label="Навигация по страницам">
+        {% if page_obj.has_previous %}
+          <a href="?q={{ request.GET.q|default:'' }}&page={{ page_obj.previous_page_number }}">Назад</a>
+        {% else %}
+          <span>Назад</span>
+        {% endif %}
+
+        <span class="current">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+        {% if page_obj.has_next %}
+          <a href="?q={{ request.GET.q|default:'' }}&page={{ page_obj.next_page_number }}">Вперёд</a>
+        {% else %}
+          <span>Вперёд</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </main>
+</body>
+</html>
+<script>
+let timer = null;
+const input = document.querySelector('input[name="q"]');
+const container = document.getElementById('product-container');
+
+input.addEventListener('keyup', function() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        fetch(`/?q=${this.value}`, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            container.innerHTML = data.html;
+        });
+    }, 300);
+});
+</script>
+  
